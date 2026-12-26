@@ -1,7 +1,7 @@
 // Service worker: guarda só o "casco" do app (HTML, CSS, JS, ícones). Nunca guarda respostas da API.
 
 // Mantenha igual a CONFIG.VERSION (js/config.js). Mudar este valor publica uma versão nova.
-const VERSION = 'mi-0.4.0';
+const VERSION = 'mi-0.4.1';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './fonts/lexend.woff2',
   './js/app.js', './js/telas.js', './js/api.js', './js/ui.js', './js/config.js', './js/demo.js', './js/regras.js',

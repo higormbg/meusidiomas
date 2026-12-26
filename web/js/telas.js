@@ -1,15 +1,23 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.4.0';
-import { api } from './api.js?v=0.4.0';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.4.0';
-import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.4.0';
+import { CONFIG } from './config.js?v=0.4.1';
+import { api } from './api.js?v=0.4.1';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.4.1';
+import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.4.1';
 
 const escolha = { erros: 'Inglês', frases: 'Italiano', evolucao: 'Inglês' };
 let versuperados = false;
 export const idiomaDe = (tela) => escolha[tela] || '';
 export const escolher = (tela, idioma) => { escolha[tela] = idioma; };
-export const filtros = (tela) => `<div class="filtros" role="group" aria-label="Idioma">${IDIOMAS.map((i) => `<button class="filtro" data-action="idioma" data-tela="${tela}" data-idioma="${i}" aria-pressed="${escolha[tela] === i}">${i}</button>`).join('')}</div>`;
+// Desenhadas aqui porque o Windows não mostra bandeiras em emoji. Inglês usa a dos EUA, a mesma da voz (en-US).
+const BANDEIRAS = {
+  Inglês: `<path fill="#fff" d="M0 0h21v14H0z"/><path stroke="#c8313e" stroke-width="2" d="M0 1h21M0 5h21M0 9h21M0 13h21"/><path fill="#2f3b7c" d="M0 0h10v8H0z"/><path stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="0 2.6" d="M1.2 1.7h8M2.5 4h6M1.2 6.3h8"/>`,
+  Italiano: '<path fill="#fff" d="M0 0h21v14H0z"/><path fill="#12934b" d="M0 0h7v14H0z"/><path fill="#cf2b37" d="M14 0h7v14h-7z"/>',
+  Espanhol: '<path fill="#c2182b" d="M0 0h21v14H0z"/><path fill="#ffc61a" d="M0 3.5h21v7H0z"/><path fill="#a3352b" d="M5 5.2h3v2.6a1.5 1.5 0 0 1-3 0z"/>',
+};
+const bandeira = (idioma) => (BANDEIRAS[idioma] ? `<svg class="bandeira" viewBox="0 0 21 14" aria-hidden="true">${BANDEIRAS[idioma]}</svg>` : '');
+
+export const filtros = (tela) => `<div class="filtros" role="group" aria-label="Idioma">${IDIOMAS.map((i) => `<button class="filtro" data-action="idioma" data-tela="${tela}" data-idioma="${i}" aria-pressed="${escolha[tela] === i}">${bandeira(i)}${i}</button>`).join('')}</div>`;
 const plural = (n, um, mais) => `${n} ${n === 1 ? um : mais}`;
 /** Três balões, um por idioma: a marca do app. */
 const balao = (x, y, w, h, cls, txt, cor, lado) => { const r = 24, t = lado < 0 ? `H${x + r + 26}L${x + r - 6} ${y + h + 20}V${y + h}` : `H${x + w - r + 6}V${y + h + 20}L${x + w - r - 26} ${y + h}`;
@@ -55,7 +63,7 @@ export async function telaHoje() {
     : `<h2>${estudou ? 'Treino de hoje feito' : 'Nada para revisar hoje'}</h2><p>As próximas revisões aparecem aqui no dia certo.</p>`}</section>
     <section class="sec"><div class="sec-cab"><h2>${seq ? `${plural(seq, 'dia seguido', 'dias seguidos')}` : 'Sua semana'}</h2></div>
       <ul class="dias">${semana.map((x) => { const f = d.dias.includes(x); return `<li class="${f ? 'feito' : ''}${x === d.hoje ? ' agora' : ''}"><i>${f ? icon('visto') : ''}</i><span>${x === d.hoje ? 'hoje' : diaSemana(x)}</span></li>`; }).join('')}</ul></section>
-    ${p ? `<section class="sec pratica" data-l="${p.idioma}"><div><h2>${esc(p.titulo)}</h2><p class="muted">Uns 15 minutos no Claude. No fim, os erros e o nível entram aqui.</p></div>
+    ${p ? `<section class="sec pratica" data-l="${p.idioma}"><div><h2>${bandeira(p.idioma)}${esc(p.titulo)}</h2><p class="muted">Uns 15 minutos no Claude. No fim, os erros e o nível entram aqui.</p></div>
       <p class="fala minha">${esc(p.pedido)}</p><button class="btn" data-action="copiar" data-txt="${esc(p.pedido)}">${icon('copiar')} Copiar pedido</button></section>` : ''}`;
 }
 
@@ -83,14 +91,14 @@ export function telaTreino() {
   const frase = `<p class="resposta" lang="${VOZ[x.idioma]}">${esc(x.frase)}</p>${x.soa ? `<p class="muted">${esc(x.soa)}</p>` : ''}${ouvir(x.frase)}`;
   let meio, botoes;
   if (tipo === 'nova') {
-    meio = `<span class="selo">${esc(x.idioma)}, frase nova</span>${frase}<p class="menor">${esc(x.pt)}</p><p class="muted fine">Ouça e repita 3 vezes em voz alta.</p>`;
+    meio = `<span class="selo">${bandeira(x.idioma)}${esc(x.idioma)}, frase nova</span>${frase}<p class="menor">${esc(x.pt)}</p><p class="muted fine">Ouça e repita 3 vezes em voz alta.</p>`;
     botoes = '<button class="btn btn-pri" data-action="nova-ok">Repeti, próxima</button>';
   } else if (tipo === 'frase') {
-    meio = `<span class="selo">Como se diz em ${esc(x.idioma.toLowerCase())}${c.repete ? ', de novo' : ''}?</span>${t.aberto ? `<p class="menor">${esc(x.pt)}</p>${frase}` : `<p class="pergunta">${esc(x.pt)}</p>`}${t.aberto ? '' : '<p class="muted fine">Fale em voz alta antes de ver.</p>'}`;
+    meio = `<span class="selo">${bandeira(x.idioma)}Como se diz em ${esc(x.idioma.toLowerCase())}${c.repete ? ', de novo' : ''}?</span>${t.aberto ? `<p class="menor">${esc(x.pt)}</p>${frase}` : `<p class="pergunta">${esc(x.pt)}</p>`}${t.aberto ? '' : '<p class="muted fine">Fale em voz alta antes de ver.</p>'}`;
     botoes = t.aberto ? '<button class="btn" data-action="resposta" data-ok="0">Errei</button><button class="btn btn-pri" data-action="resposta" data-ok="1">Acertei</button>'
       : '<button class="btn btn-pri" data-action="ver">Ver resposta</button>';
   } else if (!t.aberto) {
-    meio = `<span class="selo">Corrija a frase em ${esc(x.idioma.toLowerCase())}</span><p class="pergunta" lang="${VOZ[x.idioma]}">${esc(x.frase)}</p>
+    meio = `<span class="selo">${bandeira(x.idioma)}Corrija a frase em ${esc(x.idioma.toLowerCase())}</span><p class="pergunta" lang="${VOZ[x.idioma]}">${esc(x.frase)}</p>
       <textarea id="digitado" lang="${VOZ[x.idioma]}" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Escreva a forma certa" placeholder="Escreva a forma certa"></textarea>`;
     botoes = '<button class="btn btn-pri" data-action="ver">Conferir</button>';
   } else {

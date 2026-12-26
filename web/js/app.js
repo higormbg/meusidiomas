@@ -1,9 +1,9 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.4.0';
-import { api } from './api.js?v=0.4.0';
-import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.4.0';
-import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher, filtros, idiomaDe, idiomaTreino, topoTreino, baloes } from './telas.js?v=0.4.0';
+import { CONFIG } from './config.js?v=0.4.1';
+import { api } from './api.js?v=0.4.1';
+import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.4.1';
+import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher, filtros, idiomaDe, idiomaTreino, topoTreino, baloes } from './telas.js?v=0.4.1';
 
 const $view = document.getElementById('view');
 const $top = document.getElementById('topbar');

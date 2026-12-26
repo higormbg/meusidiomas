@@ -66,6 +66,10 @@ ul { list-style: none; }
 .view[data-rota=hoje] .faixa, .view[data-rota=evolucao] .faixa { margin-inline: -20px; padding-inline: 20px; }
 .filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
 .filtro { min-height: var(--tap); border-radius: 16px 16px 16px 5px; font-weight: 500; font-size: 15px; background: color-mix(in srgb, var(--l-ink) 16%, transparent); }
+.bandeira { width: 21px; height: 14px; margin-right: 7px; border-radius: 3px; vertical-align: -1.5px; box-shadow: 0 0 0 1px #0000001f; }
+.filtro { padding: 0 2px; white-space: nowrap; }
+.filtro .bandeira { width: 18px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 350px) { .filtro .bandeira { display: none; } }
 .filtro[aria-pressed=true] { background: #ffffff; color: #1f1a45; font-weight: 600; }
 .tabbar { position: fixed; inset: auto 0 0; z-index: 20; padding: 8px 10px calc(8px + var(--safe-b)); background: var(--surface); border-top: 1px solid var(--border); }
 .abas { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); max-width: 520px; margin: 0 auto; }
