@@ -1,15 +1,15 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.7.0';
-import { api } from './api.js?v=0.7.0';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.7.0';
-import { IDIOMAS, VOZ, venceu, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.7.0';
+import { CONFIG } from './config.js?v=0.7.1';
+import { api } from './api.js?v=0.7.1';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.7.1';
+import { IDIOMAS, VOZ, venceu, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.7.1';
 
 // Um idioma só para o app inteiro: escolhido em Hoje ou em qualquer menu, vale em todos e fica guardado no aparelho.
 const CHAVE_IDIOMA = 'mi_idioma', COM_IDIOMA = ['erros', 'frases', 'evolucao'];
 const guardado = (() => { try { return localStorage.getItem(CHAVE_IDIOMA); } catch { return null; } })();
 let escolhido = IDIOMAS.includes(guardado) ? guardado : IDIOMAS[0];
-let versuperados = false;
+let verdepois = false, versuperados = false;
 export const idiomaDe = (tela) => (COM_IDIOMA.includes(tela) ? escolhido : '');
 export function escolher(idioma) {
   if (!IDIOMAS.includes(idioma)) return;
@@ -90,6 +90,7 @@ export async function telaHoje() {
 let t = null;
 export const treinando = () => !!t;
 export function iniciarTreino(d) { t = { fila: cartoesDeHoje(d, escolhido).cartoes, i: 0, aberto: false, digitado: '', certos: 0, errados: 0, novas: 0, livres: 0 }; }
+const praticados = new Set(); // treino livre desta sessão, só para mostrar que foi feito
 /** Treino só dos erros do idioma escolhido, ou de um deles. Fora do dia da revisão é treino livre e não conta. */
 export function iniciarErros(d, frase = '') {
   const meus = d.erros.filter((e) => e.idioma === escolhido && !e.superado), noDia = meus.filter((e) => venceu(e, d.hoje));
@@ -124,7 +125,7 @@ export function telaTreino() {
       : '<button class="btn btn-pri" data-action="ver">Ver resposta</button>';
   } else if (!t.aberto) {
     meio = `<span class="selo">${bandeira(x.idioma)}Corrija a frase em ${esc(x.idioma.toLowerCase())}${c.livre ? ', treino livre' : ''}</span><p class="pergunta" lang="${VOZ[x.idioma]}">${esc(x.frase)}</p>
-      <textarea id="digitado" lang="${VOZ[x.idioma]}" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Escreva a forma certa" placeholder="Escreva a forma certa"></textarea>`;
+      <textarea id="digitado" lang="${VOZ[x.idioma]}" autocapitalize="sentences" autocomplete="on" autocorrect="on" spellcheck="true" aria-label="Escreva a forma certa" placeholder="Escreva a forma certa"></textarea>`;
     botoes = '<button class="btn btn-pri" data-action="ver">Conferir</button>';
   } else {
     const ok = igual(t.digitado, x.certa);
@@ -145,7 +146,7 @@ export function verResposta() {
 export function responder(acertou) {
   const c = atual(); if (!c) return;
   const tipo = c.tipo === 'erro' ? 'erro' : 'frase';
-  if (c.livre && !c.repete) t.livres += 1;
+  if (c.livre && !c.repete) { t.livres += 1; if (acertou) praticados.add(c.x.frase); }
   else if (!c.repete) {
     api.responder({ tipo, idioma: c.x.idioma, item: c.x.frase, acertou });
     if (c.tipo === 'nova') { t.novas += 1; t.fila.push({ tipo: 'frase', x: c.x, repete: true }); } else if (acertou) t.certos += 1; else t.errados += 1;
@@ -164,12 +165,16 @@ export async function telaErros() {
   const noDia = abertos.filter((e) => venceu(e, d.hoje));
   const quando = (e) => (venceu(e, d.hoje) ? 'conta hoje' : `conta ${e.proxima === somaDias(d.hoje, 1) ? 'amanhã' : dataCurta(e.proxima)}`);
   const li = (e) => `<li class="erro"><p class="fala riscada" lang="${VOZ[idioma]}">${esc(e.frase)}</p><p class="fala minha" lang="${VOZ[idioma]}"><b>${esc(e.certa)}</b></p>
-      <div class="erro-pe"><div>${esc(e.porque)}<br><span class="muted fine">${e.superado ? 'Superado' : `${passos(e.acertos, SUPERA_EM)}${e.acertos} de ${SUPERA_EM} acertos, ${quando(e)}`}</span></div>${som(e.certa, idioma)}</div>
-      ${e.superado ? '' : `<button class="btn" data-action="corrigir" data-frase="${esc(e.frase)}">${icon('lapis', 'ico ico-sm')} Corrigir</button>`}</li>`;
-  return `${abertos.length ? `<section class="sec"><div class="sec-cab"><h2>Para corrigir</h2><span class="conta">${abertos.length}</span></div>
-      <div class="corrigir"><button class="btn btn-pri" data-action="corrigir">${noDia.length ? `Corrigir ${plural(noDia.length, 'erro', 'erros')} de hoje` : 'Treinar todos'}</button>
-      <p class="muted fine">Cada acerto no dia da revisão conta 1. Com ${SUPERA_EM} seguidos, o erro está superado.</p></div><ul>${abertos.map(li).join('')}</ul></section>`
-    : `<div class="lista vazio-ok"><b>Nenhum erro em aberto</b>Os erros das suas conversas em ${esc(idioma.toLowerCase())} aparecem aqui.</div>`}
+      <div class="erro-pe"><div>${esc(e.porque)}<br><span class="muted fine">${e.superado ? 'Superado' : `${passos(e.acertos, SUPERA_EM)}${e.acertos} de ${SUPERA_EM} acertos, ${quando(e)}${praticados.has(e.frase) && !venceu(e, d.hoje) ? '. Praticado agora' : ''}`}</span></div>${som(e.certa, idioma)}</div>
+      ${e.superado ? '' : `<button class="btn" data-action="corrigir" data-frase="${esc(e.frase)}">${icon('lapis', 'ico ico-sm')} ${venceu(e, d.hoje) ? 'Corrigir' : 'Treinar'}</button>`}</li>`;
+  const depois = abertos.filter((e) => !venceu(e, d.hoje));
+  const topo = noDia.length ? `<section class="sec"><div class="sec-cab"><h2>Para corrigir hoje</h2><span class="conta">${noDia.length}</span></div>
+      <div class="corrigir"><button class="btn btn-pri" data-action="corrigir">${noDia.length === 1 ? 'Corrigir' : 'Corrigir todos'}</button>
+      <p class="muted fine">Acertou, sai desta lista e volta em alguns dias. Com ${SUPERA_EM} acertos seguidos, está superado.</p></div><ul>${noDia.map(li).join('')}</ul></section>`
+    : abertos.length ? `<div class="lista vazio-ok corrigir"><p><b>Nada para corrigir hoje</b>Os erros voltam no dia da revisão.</p><button class="btn" data-action="corrigir">Treinar mesmo assim</button></div>`
+      : `<div class="lista vazio-ok"><b>Nenhum erro em aberto</b>Os erros das suas conversas em ${esc(idioma.toLowerCase())} aparecem aqui.</div>`;
+  return `${topo}
+    ${depois.length ? `<details class="feitos" data-lista="depois"${verdepois ? ' open' : ''}><summary>${icon('chevron', 'ico ico-sm')} Voltam nos próximos dias (${depois.length})</summary><ul>${depois.map(li).join('')}</ul></details>` : ''}
     ${ok.length ? `<details class="feitos"${versuperados ? ' open' : ''}><summary>${icon('chevron', 'ico ico-sm')} Superados (${ok.length})</summary><ul>${ok.map(li).join('')}</ul></details>` : ''}`;
 }
 
@@ -239,4 +244,4 @@ export async function telaMais() {
       <div><dt>Desenvolvido por</dt><dd>Higor Gomes</dd></div></dl></div></section>
     <div class="mais-botoes"><button class="btn" data-action="atualizar">${icon('refresh')} Atualizar dados</button><button class="btn" data-action="sair">${icon('out')} Sair</button></div>`;
 }
-document.addEventListener('toggle', (ev) => { if (ev.target.matches?.('details.feitos')) versuperados = ev.target.open; }, true);
+document.addEventListener('toggle', (ev) => { if (!ev.target.matches?.('details.feitos')) return; if (ev.target.dataset.lista === 'depois') verdepois = ev.target.open; else versuperados = ev.target.open; }, true);

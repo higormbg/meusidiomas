@@ -146,6 +146,7 @@ body.is-login .tabbar, body.is-login .topbar, body.treinando .tabbar { display: 
 .erro + .erro { padding-top: 22px; border-top: 1px solid var(--border); }
 .erro .riscada { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
 .erro > .btn { justify-self: start; min-height: 44px; padding: 0 16px; font-size: 15px; }
+.vazio-ok.corrigir .btn { justify-self: start; }
 .corrigir { display: grid; gap: 10px; margin-bottom: 24px; }
 .erro-pe { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; font-size: 15px; }
 .passos { display: inline-flex; gap: 5px; vertical-align: 1px; margin-right: 8px; }
