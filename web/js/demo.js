@@ -1,6 +1,6 @@
 // Dados fictícios da demonstração: 8 semanas de estudo de alguém inventado.
 
-import { hojeIso, somaDias } from './ui.js?v=0.3.1';
+import { hojeIso, somaDias } from './ui.js?v=0.4.0';
 
 export function criarDemo() {
   const hoje = hojeIso(), ha = (n) => somaDias(hoje, -n);
@@ -31,6 +31,9 @@ export function criarDemo() {
     for (let i = 0; i < q; i += 1) { R(n, 'Inglês', `item ${s}-${i}`, 2, true); R(n, 'Italiano', `item ${s}-${i}`, 2, true); }
     if (s === 2 || s === 5) { R(n, 'Inglês', `item ${s}-x`, 3, false); R(n, 'Italiano', `item ${s}-x`, 3, false); }
   });
+  const E = (n, idioma, tipo, item, acertou) => revisoes.push({ data: ha(n), idioma, tipo, item, acertou, antes: 0, depois: acertou ? 1 : 0 });
+  [[12, false], [11, false], [10, true]].forEach(([n, ok]) => { E(n, 'Inglês', 'frase', 'Could you walk me through it?', ok); E(n, 'Italiano', 'frase', "Dov'è la stazione?", ok); });
+  E(4, 'Inglês', 'erro', 'We need to make a meeting', false); E(6, 'Inglês', 'frase', 'I was in charge of the migration', true);
   const dias = [...new Set([...revisoes.map((r) => r.data), ...conversas.map((c) => c.data), ...[1, 2, 3, 4, 5, 6].map(ha)])].sort();
   return { hoje, nome: 'Demonstração', frases, erros, conversas, revisoes, dias };
 }

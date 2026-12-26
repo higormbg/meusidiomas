@@ -120,6 +120,7 @@ body.is-login .tabbar, body.is-login .topbar, body.treinando .tabbar { display: 
 .sec { margin: 0 0 30px; }
 .sec-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .sec h2 { font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
+.sub { margin: 18px 0 10px; font-size: 16px; font-weight: 600; color: var(--muted); }
 .conta { color: var(--muted); font-weight: 500; }
 .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .dias li { display: grid; justify-items: center; gap: 6px; font-size: 13px; color: var(--muted); }

@@ -84,3 +84,14 @@ test('evolução, sequência e comparação de resposta', () => {
   assert.ok(R.igual('i agree with you', 'I agree with you.'));
   assert.ok(!R.igual('I am agree', 'I agree'));
 });
+
+test('dificuldades: conta certas e erradas, sem contar frase nova', () => {
+  const hoje = '2026-12-26', r = (item, acertou, antes = 1, tipo = 'frase', data = hoje) => ({ idioma: 'Italiano', data, tipo, item, acertou, antes, depois: 0 });
+  const d = { hoje, conversas: [], frases: [{ idioma: 'Italiano', frase: 'Grazie', situacao: 'Cumprimentar', acertos: 0 }, { idioma: 'Italiano', frase: 'Il conto', situacao: 'Restaurante', acertos: 0 }],
+    erros: [{ idioma: 'Italiano', frase: 'errada', certa: 'certa', superado: false }],
+    revisoes: [r('Grazie', true, null), r('Grazie', true), r('Il conto', false), r('Il conto', false), r('Il conto', true), r('errada', false, 0, 'erro'), r('Grazie', false, 1, 'frase', '2026-10-01')] };
+  const e = R.evolucao(d, 'Italiano');
+  assert.deepEqual([e.certas, e.erradas, e.retencao], [2, 3, 40]);
+  assert.deepEqual(e.dificuldades.situacoes, [{ nome: 'Restaurante', certas: 1, erradas: 2 }, { nome: 'Correção de erros', certas: 0, erradas: 1 }]);
+  assert.deepEqual(e.dificuldades.itens.map((x) => x.nome), ['Il conto', 'certa']);
+});

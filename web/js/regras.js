@@ -1,6 +1,6 @@
 // Regras do método, sem tela e sem rede: o que cai hoje, níveis e evolução.
 
-import { somaDias, diasEntre } from './ui.js?v=0.3.1';
+import { somaDias, diasEntre } from './ui.js?v=0.4.0';
 
 export const IDIOMAS = ['Inglês', 'Italiano', 'Espanhol'];
 export const VOZ = { Inglês: 'en-US', Italiano: 'it-IT', Espanhol: 'es-ES' };
@@ -103,6 +103,26 @@ export function nivelDe(conversas) {
 const virou = (r) => r.tipo === 'frase' && r.antes !== null && r.antes < APRENDE_EM && r.depois >= APRENDE_EM;
 const esqueceu = (r) => r.tipo === 'frase' && r.antes !== null && r.antes >= APRENDE_EM && !r.acertou;
 
+/** Onde estão os erros: acertos e erros por situação e os itens mais errados. Só entram situações e itens com algum erro. */
+function dificuldades(provas, frases, erros) {
+  const daFrase = new Map(frases.map((f) => [f.frase, f])), doErro = new Map(erros.map((e) => [e.frase, e]));
+  const conta = (chave) => {
+    const m = new Map();
+    provas.forEach((r) => {
+      const k = chave(r), x = m.get(k) || { nome: k, certas: 0, erradas: 0 };
+      if (r.acertou) x.certas += 1; else x.erradas += 1;
+      m.set(k, x);
+    });
+    const taxa = (x) => x.erradas / (x.certas + x.erradas);
+    return [...m.values()].filter((x) => x.erradas).sort((a, b) => b.erradas - a.erradas || taxa(b) - taxa(a)).slice(0, 5);
+  };
+  return {
+    situacoes: conta((r) => (r.tipo === 'erro' ? 'Correção de erros' : daFrase.get(r.item)?.situacao || 'Outras')),
+    // O item de um erro é a frase errada: na tela vale a forma certa.
+    itens: conta((r) => (r.tipo === 'erro' ? doErro.get(r.item)?.certa : null) || r.item),
+  };
+}
+
 export function evolucao(d, idioma) {
   const meu = (xs) => xs.filter((x) => x.idioma === idioma);
   const frases = meu(d.frases), erros = meu(d.erros), revs = meu(d.revisoes);
@@ -118,6 +138,9 @@ export function evolucao(d, idioma) {
     estudando: frases.filter((f) => f.proxima && f.acertos < APRENDE_EM).length,
     total: frases.length,
     retencao: provas.length ? Math.round((provas.filter((r) => r.acertou).length / provas.length) * 100) : null,
+    certas: provas.filter((r) => r.acertou).length,
+    erradas: provas.filter((r) => !r.acertou).length,
+    dificuldades: dificuldades(provas, frases, erros),
     errosAbertos: erros.filter((e) => !e.superado).length,
     errosSuperados: erros.filter((e) => e.superado).length,
     semanas,

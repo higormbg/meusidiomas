@@ -4,7 +4,7 @@
 export const CONFIG = Object.freeze({
   APP_NAME: 'Meus Idiomas',
   // A cada publicação: suba VERSION aqui e em sw.js.
-  VERSION: '0.3.1',
+  VERSION: '0.4.0',
   // O deploy preenche a data e o número do ajuste.
   BUILD: '',
   AJUSTE: '',

@@ -1,9 +1,9 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.3.1';
-import { api } from './api.js?v=0.3.1';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.3.1';
-import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.3.1';
+import { CONFIG } from './config.js?v=0.4.0';
+import { api } from './api.js?v=0.4.0';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.4.0';
+import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.4.0';
 
 const escolha = { erros: 'Inglês', frases: 'Italiano', evolucao: 'Inglês' };
 let versuperados = false;
@@ -166,11 +166,15 @@ export async function telaEvolucao() {
   const falta = CONVERSAS_PARA_NIVEL - n.conversas;
   const situacao = n.geral ? `Nível atual, medido em ${plural(n.conversas, 'conversa', 'conversas')}`
     : n.conversas ? `Medindo: ${falta > 0 ? `${falta === 1 ? 'falta 1 conversa' : `faltam ${falta} conversas`}` : 'faltam notas em alguma habilidade'}` : 'O nível aparece depois de 5 conversas no Claude';
+  const placar = (x) => `<li class="linha"><div class="linha-txt"><b>${esc(x.nome)}</b></div><div class="linha-dir"><b>${plural(x.erradas, 'errada', 'erradas')}</b>${plural(x.certas, 'certa', 'certas')}</div></li>`;
   const num = (v, txt) => `<div class="num"><b>${v}</b><span>${txt}</span></div>`;
   return `<section class="faixa"><div class="nivel-cab">${n.geral ? `<b>${n.geral}</b>` : ''}<p>${esc(situacao)}.</p></div>
       <ul class="escada" aria-hidden="true">${NIVEIS.map((x, i) => `<li class="${x === n.geral ? 'aqui' : n.geral && i < NIVEIS.indexOf(n.geral) ? 'foi' : ''}">${x}</li>`).join('')}</ul></section>
     ${n.conversas ? `<section class="sec"><div class="sec-cab"><h2>Por habilidade</h2></div><dl class="hab">${n.habilidades.map((h) => { const v = h.firme || h.ultima; return `<div><dt>${h.nome}</dt>${passos(NIVEIS.indexOf(v) + 1, 6)}<dd>${v || '–'}</dd></div>`; }).join('')}</dl></section>` : ''}
-    <div class="grade">${num(e.aprendidas, e.aprendidas === 1 ? 'frase aprendida' : 'frases aprendidas')}${num(e.estudando, 'em estudo')}${num(e.retencao === null ? '–' : `${e.retencao}%`, 'de acerto em 30 dias')}${num(e.errosSuperados, `${e.errosSuperados === 1 ? 'erro superado' : 'erros superados'}, ${e.errosAbertos} em aberto`)}</div>
+    <div class="grade">${num(e.aprendidas, e.aprendidas === 1 ? 'frase aprendida' : 'frases aprendidas')}${num(e.estudando, 'em estudo')}${num(e.retencao === null ? '–' : `${e.retencao}%`, e.retencao === null ? 'de acerto em 30 dias' : `de acerto em 30 dias: ${plural(e.certas, 'certa', 'certas')} e ${plural(e.erradas, 'errada', 'erradas')}`)}${num(e.errosSuperados, `${e.errosSuperados === 1 ? 'erro superado' : 'erros superados'}, ${e.errosAbertos} em aberto`)}</div>
+    <section class="sec"><div class="sec-cab"><h2>Onde você mais erra</h2><span class="conta">30 dias</span></div>${e.erradas
+    ? `<ul class="lista">${e.dificuldades.situacoes.map(placar).join('')}</ul><h3 class="sub">Frases mais erradas</h3><ul class="lista">${e.dificuldades.itens.map(placar).join('')}</ul>`
+    : `<div class="lista caixa"><p class="muted">${e.certas ? 'Nenhum erro nas revisões até agora.' : 'Aparece depois das primeiras revisões.'}</p></div>`}</section>
     <section class="sec"><div class="sec-cab"><h2>Por semana</h2></div><div class="lista caixa">${e.semanas.some((s) => s.aprendidas || s.esquecidas)
     ? `${grafico(e.semanas)}<div class="legenda"><span><i></i>Aprendidas</span><span><i class="m"></i>Esquecidas</span></div>` : '<p class="muted">O gráfico começa quando as primeiras frases tiverem 3 acertos seguidos, em uns 11 dias de treino.</p>'}</div></section>
     ${e.conversas.length ? `<section class="sec"><div class="sec-cab"><h2>Conversas</h2><span class="conta">${e.conversas.length}</span></div><ul class="lista">${e.conversas.slice(0, 10).map((c) => `<li class="linha"><div class="linha-txt"><b>${esc(c.tema)}</b><span>${esc(c.melhorar)}</span></div><div class="linha-dir"><b>${esc(c.nota)}</b>${esc(dataCurta(c.data))}</div></li>`).join('')}</ul></section>` : ''}`;
