@@ -1,6 +1,6 @@
 // Regras do método, sem tela e sem rede: o que cai hoje, níveis e evolução.
 
-import { somaDias, diasEntre } from './ui.js?v=0.2.0';
+import { somaDias, diasEntre } from './ui.js?v=0.3.0';
 
 export const IDIOMAS = ['Inglês', 'Italiano', 'Espanhol'];
 export const VOZ = { Inglês: 'en-US', Italiano: 'it-IT', Espanhol: 'es-ES' };

@@ -1,9 +1,9 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.2.0';
-import { api } from './api.js?v=0.2.0';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.2.0';
-import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.2.0';
+import { CONFIG } from './config.js?v=0.3.0';
+import { api } from './api.js?v=0.3.0';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.3.0';
+import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.3.0';
 
 const escolha = { erros: 'Inglês', frases: 'Italiano', evolucao: 'Inglês' };
 let versuperados = false;

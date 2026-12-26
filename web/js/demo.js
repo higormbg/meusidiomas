@@ -1,6 +1,6 @@
 // Dados fictícios da demonstração: 8 semanas de estudo de alguém inventado.
 
-import { hojeIso, somaDias } from './ui.js?v=0.2.0';
+import { hojeIso, somaDias } from './ui.js?v=0.3.0';
 
 export function criarDemo() {
   const hoje = hojeIso(), ha = (n) => somaDias(hoje, -n);
