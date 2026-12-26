@@ -1,9 +1,9 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.5.0';
-import { api } from './api.js?v=0.5.0';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.5.0';
-import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.5.1';
+import { api } from './api.js?v=0.5.1';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.5.1';
+import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.5.1';
 
 // Um idioma só para o app inteiro: escolhido em Hoje ou em qualquer menu, vale em todos e fica guardado no aparelho.
 const CHAVE_IDIOMA = 'mi_idioma', COM_IDIOMA = ['erros', 'frases', 'evolucao'];
@@ -58,9 +58,9 @@ export async function telaHoje() {
   const { cartoes, sobra } = cartoesDeHoje(d, escolhido);
   const seq = sequencia(d.dias, d.hoje), estudou = d.dias.includes(d.hoje);
   const min = Math.max(1, Math.round(cartoes.length * 0.33));
-  const n = (tipo) => cartoes.filter((c) => c.tipo === tipo).length;
-  const partes = [[n('erro'), 'erro para corrigir', 'erros para corrigir'], [n('frase'), 'frase para lembrar', 'frases para lembrar'], [n('nova'), 'frase nova', 'frases novas']]
-    .filter(([q]) => q).map(([q, um, mais]) => plural(q, um, mais)).join(', ');
+  // O que falta em cada idioma, com o escolhido na frente. O que já acabou sai da frase.
+  const partes = [escolhido, ...IDIOMAS.filter((x) => x !== escolhido)].map((x) => [x, cartoes.filter((c) => c.x.idioma === x).length])
+    .filter(([, q]) => q).map(([x, q]) => `${x.toLowerCase()} ${q}`).join(', ').replace(/^./, (c) => c.toUpperCase());
   const misto = new Set(cartoes.map((c) => c.x.idioma)).size > 1 && cartoes[0].x.idioma === escolhido;
   const p = praticaDoDia(d.hoje);
   const semana = Array.from({ length: 7 }, (_, i) => somaDias(d.hoje, i - 6));
