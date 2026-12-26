@@ -1,15 +1,22 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.1.0';
-import { api } from './api.js?v=0.1.0';
-import { esc, icon, dataCurta } from './ui.js?v=0.1.0';
-import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.1.0';
+import { CONFIG } from './config.js?v=0.2.0';
+import { api } from './api.js?v=0.2.0';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.2.0';
+import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.2.0';
 
 const escolha = { erros: 'Inglês', frases: 'Italiano', evolucao: 'Inglês' };
 let versuperados = false;
+export const idiomaDe = (tela) => escolha[tela] || '';
 export const escolher = (tela, idioma) => { escolha[tela] = idioma; };
-const filtros = (tela) => `<div class="filtros" role="group" aria-label="Idioma">${IDIOMAS.map((i) => `<button class="filtro" data-action="idioma" data-tela="${tela}" data-idioma="${i}" aria-pressed="${escolha[tela] === i}">${i}</button>`).join('')}</div>`;
+export const filtros = (tela) => `<div class="filtros" role="group" aria-label="Idioma">${IDIOMAS.map((i) => `<button class="filtro" data-action="idioma" data-tela="${tela}" data-idioma="${i}" aria-pressed="${escolha[tela] === i}">${i}</button>`).join('')}</div>`;
 const plural = (n, um, mais) => `${n} ${n === 1 ? um : mais}`;
+/** Três balões, um por idioma: a marca do app. */
+const balao = (x, y, w, h, cls, txt, cor, lado) => { const r = 24, t = lado < 0 ? `H${x + r + 26}L${x + r - 6} ${y + h + 20}V${y + h}` : `H${x + w - r + 6}V${y + h + 20}L${x + w - r - 26} ${y + h}`;
+  const base = lado < 0 ? `${t}H${x + r}` : `${t}H${x + r}`;
+  return `<g class="balanca"><path class="${cls}" d="M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}${base}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z"/><text class="${cor}" x="${x + w / 2}" y="${y + h / 2 + 10}">${txt}</text></g>`; };
+export const baloes = () => `<svg class="baloes" viewBox="0 0 340 156" aria-hidden="true">${balao(6, 14, 138, 66, 'b-en', 'Hello!', 't-claro', -1)}${balao(204, 4, 130, 66, 'b-es', '¡Hola!', 't-escuro', 1)}${balao(106, 66, 134, 66, 'b-it', 'Ciao!', 't-claro', -1)}</svg>`;
+const passos = (n, de) => `<span class="passos" aria-hidden="true">${Array.from({ length: de }, (_, i) => `<i${i < n ? ' class="ok"' : ''}></i>`).join('')}</span>`;
 const som = (txt, idioma) => `<button class="som" data-action="falar" data-txt="${esc(txt)}" data-idioma="${esc(idioma)}" aria-label="Ouvir ${esc(txt)}">${icon('som')}</button>`;
 
 // ---------- Voz do aparelho ----------
@@ -40,15 +47,16 @@ export async function telaHoje() {
   const partes = [[n('erro'), 'erro para corrigir', 'erros para corrigir'], [n('frase'), 'frase para lembrar', 'frases para lembrar'], [n('nova'), 'frase nova', 'frases novas']]
     .filter(([q]) => q).map(([q, um, mais]) => plural(q, um, mais)).join(', ');
   const p = praticaDoDia(d.hoje);
-  return `<section class="lista destaque hoje">${cartoes.length
-    ? `<div class="hoje-num"><b>${cartoes.length}</b><span>${cartoes.length === 1 ? 'cartão' : 'cartões'}, uns ${min} min</span></div>
-       <p>${esc(partes)}.</p>${sobra ? `<p class="muted fine">Mais ${sobra} ficam para os próximos dias.</p>` : ''}
-       <button class="btn btn-pri" data-action="treinar">Começar</button>`
-    : `<h2>${estudou ? 'Treino de hoje feito' : 'Nada para revisar hoje'}</h2><p class="muted">As próximas revisões aparecem aqui no dia certo.</p>`}
-      <p class="muted fine">${seq ? `${plural(seq, 'dia seguido', 'dias seguidos')} de estudo${estudou ? '' : '. Falta o de hoje'}.` : 'A sequência de dias começa com o primeiro treino.'}</p></section>
-    ${p ? `<section class="sec"><div class="sec-cab"><h2>Conversa do dia</h2></div><div class="lista caixa"><b>${esc(p.titulo)}</b>
-      <p class="muted">Uns 15 minutos no Claude. No fim, os erros e o nível entram aqui.</p><p class="pedido">${esc(p.pedido)}</p>
-      <button class="btn" data-action="copiar" data-txt="${esc(p.pedido)}">${icon('copiar')} Copiar pedido</button></div></section>` : ''}`;
+  const semana = Array.from({ length: 7 }, (_, i) => somaDias(d.hoje, i - 6));
+  return `<section class="faixa hoje">${baloes()}${cartoes.length
+    ? `<div class="hoje-num"><b>${cartoes.length}</b><span>${cartoes.length === 1 ? 'cartão' : 'cartões'} hoje, uns ${min} min</span></div>
+       <p>${esc(partes)}.${sobra ? ` Mais ${sobra} ficam para os próximos dias.` : ''}</p>
+       <button class="btn btn-sol" data-action="treinar">Começar</button>`
+    : `<h2>${estudou ? 'Treino de hoje feito' : 'Nada para revisar hoje'}</h2><p>As próximas revisões aparecem aqui no dia certo.</p>`}</section>
+    <section class="sec"><div class="sec-cab"><h2>${seq ? `${plural(seq, 'dia seguido', 'dias seguidos')}` : 'Sua semana'}</h2></div>
+      <ul class="dias">${semana.map((x) => { const f = d.dias.includes(x); return `<li class="${f ? 'feito' : ''}${x === d.hoje ? ' agora' : ''}"><i>${f ? icon('visto') : ''}</i><span>${x === d.hoje ? 'hoje' : diaSemana(x)}</span></li>`; }).join('')}</ul></section>
+    ${p ? `<section class="sec pratica" data-l="${p.idioma}"><div><h2>${esc(p.titulo)}</h2><p class="muted">Uns 15 minutos no Claude. No fim, os erros e o nível entram aqui.</p></div>
+      <p class="fala minha">${esc(p.pedido)}</p><button class="btn" data-action="copiar" data-txt="${esc(p.pedido)}">${icon('copiar')} Copiar pedido</button></section>` : ''}`;
 }
 
 // ---------- Treino ----------
@@ -58,6 +66,11 @@ export const treinando = () => !!t;
 export function iniciarTreino(d) { t = { fila: cartoesDeHoje(d).cartoes, i: 0, aberto: false, digitado: '', certos: 0, errados: 0, novas: 0 }; }
 export const encerrarTreino = () => { t = null; if (temVoz) speechSynthesis.cancel(); };
 const atual = () => t && t.fila[t.i];
+export const idiomaTreino = () => { const c = atual(); return c ? c.x.idioma : ''; };
+export function topoTreino() {
+  const p = Math.round((t.i / t.fila.length) * 100);
+  return `<div class="treino-topo"><svg class="andamento" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="${p}% do treino"><rect class="f" width="100" height="12"/><rect class="v" width="${p}" height="12"/></svg><span>${Math.min(t.i + 1, t.fila.length)}/${t.fila.length}</span><button data-action="fim-treino" aria-label="Sair do treino">${icon('fechar')}</button></div>`;
+}
 
 export function telaTreino() {
   const c = atual();
@@ -66,15 +79,14 @@ export function telaTreino() {
     return `<div class="vazio">${icon('check', 'ico ico-xl')}<h1>Treino feito</h1><p class="muted">${esc(partes.join(', '))}.</p><button class="btn btn-pri" data-action="fim-treino">Voltar</button></div>`;
   }
   const { x, tipo } = c;
-  const passo = `<div class="muted fine">${t.i + 1} de ${t.fila.length}${c.repete ? ', de novo' : ''}</div>`;
   const ouvir = (txt) => `<div class="acoes">${som(txt, x.idioma)}<button class="btn" data-action="falar" data-devagar="1" data-txt="${esc(txt)}" data-idioma="${esc(x.idioma)}">Devagar</button></div>`;
   const frase = `<p class="resposta" lang="${VOZ[x.idioma]}">${esc(x.frase)}</p>${x.soa ? `<p class="muted">${esc(x.soa)}</p>` : ''}${ouvir(x.frase)}`;
   let meio, botoes;
   if (tipo === 'nova') {
-    meio = `<span class="selo">${esc(x.idioma)}, frase nova</span>${frase}<p class="pergunta">${esc(x.pt)}</p><p class="muted fine">Ouça e repita 3 vezes em voz alta.</p>`;
+    meio = `<span class="selo">${esc(x.idioma)}, frase nova</span>${frase}<p class="menor">${esc(x.pt)}</p><p class="muted fine">Ouça e repita 3 vezes em voz alta.</p>`;
     botoes = '<button class="btn btn-pri" data-action="nova-ok">Repeti, próxima</button>';
   } else if (tipo === 'frase') {
-    meio = `<span class="selo">Como se diz em ${esc(x.idioma.toLowerCase())}?</span><p class="pergunta">${esc(x.pt)}</p>${t.aberto ? frase : '<p class="muted fine">Fale em voz alta antes de ver.</p>'}`;
+    meio = `<span class="selo">Como se diz em ${esc(x.idioma.toLowerCase())}${c.repete ? ', de novo' : ''}?</span>${t.aberto ? `<p class="menor">${esc(x.pt)}</p>${frase}` : `<p class="pergunta">${esc(x.pt)}</p>`}${t.aberto ? '' : '<p class="muted fine">Fale em voz alta antes de ver.</p>'}`;
     botoes = t.aberto ? '<button class="btn" data-action="resposta" data-ok="0">Errei</button><button class="btn btn-pri" data-action="resposta" data-ok="1">Acertei</button>'
       : '<button class="btn btn-pri" data-action="ver">Ver resposta</button>';
   } else if (!t.aberto) {
@@ -88,7 +100,7 @@ export function telaTreino() {
     botoes = ok ? '<button class="btn btn-pri" data-action="resposta" data-ok="1">Próximo</button>'
       : '<button class="btn" data-action="resposta" data-ok="1">Também estava certo</button><button class="btn btn-pri" data-action="resposta" data-ok="0">Errei</button>';
   }
-  return `<div class="treino">${passo}<div class="lista cartao">${meio}</div><div class="acoes">${botoes}</div></div>`;
+  return `<div class="treino"><div class="cartao">${meio}</div><div class="acoes">${botoes}</div></div>`;
 }
 export function verResposta() {
   const c = atual(); if (!c) return;
@@ -115,11 +127,11 @@ export async function telaErros() {
   const d = await api.dados(), idioma = escolha.erros;
   const meus = d.erros.filter((e) => e.idioma === idioma).reverse();
   const abertos = meus.filter((e) => !e.superado), ok = meus.filter((e) => e.superado);
-  const li = (e) => `<li class="linha"><div class="linha-txt"><span class="riscada" lang="${VOZ[idioma]}">${esc(e.frase)}</span><b lang="${VOZ[idioma]}">${esc(e.certa)}</b><span>${esc(e.porque)}</span>
-      <em class="muted fine">${e.superado ? 'Superado' : `${e.acertos} de ${SUPERA_EM} acertos seguidos`}</em></div>${som(e.certa, idioma)}</li>`;
-  return `${filtros('erros')}${abertos.length ? `<section class="sec"><div class="sec-cab"><h2>Para corrigir</h2><span class="conta">${abertos.length}</span></div><ul class="lista">${abertos.map(li).join('')}</ul></section>`
+  const li = (e) => `<li class="erro"><p class="fala riscada" lang="${VOZ[idioma]}">${esc(e.frase)}</p><p class="fala minha" lang="${VOZ[idioma]}"><b>${esc(e.certa)}</b></p>
+      <div class="erro-pe"><div>${esc(e.porque)}<br><span class="muted fine">${e.superado ? 'Superado' : `${passos(e.acertos, SUPERA_EM)}${e.acertos} de ${SUPERA_EM} acertos`}</span></div>${som(e.certa, idioma)}</div></li>`;
+  return `${abertos.length ? `<section class="sec"><div class="sec-cab"><h2>Para corrigir</h2><span class="conta">${abertos.length}</span></div><ul>${abertos.map(li).join('')}</ul></section>`
     : `<div class="lista vazio-ok"><b>Nenhum erro em aberto</b>Os erros das suas conversas em ${esc(idioma.toLowerCase())} aparecem aqui.</div>`}
-    ${ok.length ? `<details class="feitos"${versuperados ? ' open' : ''}><summary>${icon('chevron', 'ico ico-sm')} Superados (${ok.length})</summary><ul class="lista">${ok.map(li).join('')}</ul></details>` : ''}`;
+    ${ok.length ? `<details class="feitos"${versuperados ? ' open' : ''}><summary>${icon('chevron', 'ico ico-sm')} Superados (${ok.length})</summary><ul>${ok.map(li).join('')}</ul></details>` : ''}`;
 }
 
 // ---------- Frases ----------
@@ -128,9 +140,9 @@ export async function telaFrases() {
   const d = await api.dados(), idioma = escolha.frases;
   const grupos = new Map();
   d.frases.filter((f) => f.idioma === idioma).forEach((f) => { const g = f.situacao || 'Outras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(f); });
-  const estado = (f) => (!f.proxima ? '' : f.acertos >= DOMINA_EM ? '<span class="estado-ok">Dominada</span>' : f.acertos >= APRENDE_EM ? '<span class="estado-ok">Aprendida</span>' : '<span>Estudando</span>');
-  return `${filtros('frases')}${[...grupos].map(([g, fs]) => `<section class="sec"><div class="sec-cab"><h2>${esc(g)}</h2><span class="conta">${fs.length}</span></div>
-    <ul class="lista">${fs.map((f) => `<li class="linha"><div class="linha-txt"><b lang="${VOZ[idioma]}">${esc(f.frase)}</b><span>${esc(f.pt)}</span>${estado(f) ? `<br>${estado(f)}` : ''}</div>${som(f.frase, idioma)}</li>`).join('')}</ul></section>`).join('')
+  const estado = (f) => (!f.proxima ? '' : `<span class="situacao">${passos(Math.min(f.acertos, DOMINA_EM), DOMINA_EM)}${f.acertos >= DOMINA_EM ? 'dominada' : f.acertos >= APRENDE_EM ? 'aprendida' : 'estudando'}</span>`);
+  return `${[...grupos].map(([g, fs]) => `<section class="sec"><div class="sec-cab"><h2>${esc(g)}</h2><span class="conta">${fs.length}</span></div>
+    <ul class="lista">${fs.map((f) => `<li class="linha"><div class="linha-txt"><b lang="${VOZ[idioma]}">${esc(f.frase)}</b><span>${esc(f.pt)}</span>${estado(f)}</div>${som(f.frase, idioma)}</li>`).join('')}</ul></section>`).join('')
     || `<div class="lista vazio-ok"><b>Nenhuma frase ainda</b>As frases em ${esc(idioma.toLowerCase())} aparecem aqui.</div>`}`;
 }
 
@@ -141,14 +153,13 @@ function grafico(semanas) {
   const h = (n) => (n ? Math.max(4, (n / max) * 68) : 0), w = L / semanas.length;
   const cols = semanas.map((s, i) => {
     const x = i * w + w / 2, a = h(s.aprendidas), b = Math.min(34, h(s.esquecidas));
-    return `<rect class="mais" x="${x - 11}" y="${base - a}" width="22" height="${a}" rx="4"/><rect class="menos" x="${x - 11}" y="${base + 2}" width="22" height="${b}" rx="4"/>
-      ${s.aprendidas ? `<text class="val" x="${x}" y="${base - a - 6}">${s.aprendidas}</text>` : ''}${s.esquecidas ? `<text class="val" x="${x}" y="${base + b + 16}">${s.esquecidas}</text>` : ''}
+    return `<rect class="mais" x="${x - 11}" y="${base - a}" width="22" height="${a}" rx="6"/>${b ? `<rect class="menos" x="${x - 10}" y="${base + 5}" width="20" height="${b}" rx="5"/>` : ''}
+      ${s.aprendidas ? `<text class="val" x="${x}" y="${base - a - 6}">${s.aprendidas}</text>` : ''}${s.esquecidas ? `<text class="val" x="${x}" y="${base + b + 20}">${s.esquecidas}</text>` : ''}
       <text x="${x}" y="162">${esc(i === semanas.length - 1 ? 'hoje' : s.fim.slice(8) + '/' + s.fim.slice(5, 7))}</text>`;
   }).join('');
   const a = semanas.reduce((n, s) => n + s.aprendidas, 0), e = semanas.reduce((n, s) => n + s.esquecidas, 0);
   return `<svg class="semanas" viewBox="0 0 ${L} 168" role="img" aria-label="Oito semanas: ${a} aprendidas e ${e} esquecidas"><line x1="0" x2="${L}" y1="${base + 1}" y2="${base + 1}"/>${cols}</svg>`;
 }
-const barra = (nivel) => { const p = nivel ? ((NIVEIS.indexOf(nivel) + 1) / 6) * 100 : 0; return `<svg class="barra" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="barra-f" width="100" height="6"/><rect class="barra-v" width="${p}" height="6"/></svg>`; };
 
 export async function telaEvolucao() {
   const d = await api.dados(), idioma = escolha.evolucao, e = evolucao(d, idioma), n = e.nivel;
@@ -156,9 +167,9 @@ export async function telaEvolucao() {
   const situacao = n.geral ? `Nível atual, medido em ${plural(n.conversas, 'conversa', 'conversas')}`
     : n.conversas ? `Medindo: ${falta > 0 ? `${falta === 1 ? 'falta 1 conversa' : `faltam ${falta} conversas`}` : 'faltam notas em alguma habilidade'}` : 'O nível aparece depois de 5 conversas no Claude';
   const num = (v, txt) => `<div class="num"><b>${v}</b><span>${txt}</span></div>`;
-  return `${filtros('evolucao')}
-    <section class="lista nivel"><div class="nivel-cab"><b>${n.geral || '–'}</b><p class="muted">${esc(situacao)}.</p></div>
-      ${n.conversas ? `<dl>${n.habilidades.map((h) => `<div><dt>${h.nome}</dt>${barra(h.firme || h.ultima)}<dd>${h.firme || h.ultima || '–'}</dd></div>`).join('')}</dl>` : ''}</section>
+  return `<section class="faixa"><div class="nivel-cab">${n.geral ? `<b>${n.geral}</b>` : ''}<p>${esc(situacao)}.</p></div>
+      <ul class="escada" aria-hidden="true">${NIVEIS.map((x, i) => `<li class="${x === n.geral ? 'aqui' : n.geral && i < NIVEIS.indexOf(n.geral) ? 'foi' : ''}">${x}</li>`).join('')}</ul></section>
+    ${n.conversas ? `<section class="sec"><div class="sec-cab"><h2>Por habilidade</h2></div><dl class="hab">${n.habilidades.map((h) => { const v = h.firme || h.ultima; return `<div><dt>${h.nome}</dt>${passos(NIVEIS.indexOf(v) + 1, 6)}<dd>${v || '–'}</dd></div>`; }).join('')}</dl></section>` : ''}
     <div class="grade">${num(e.aprendidas, e.aprendidas === 1 ? 'frase aprendida' : 'frases aprendidas')}${num(e.estudando, 'em estudo')}${num(e.retencao === null ? '–' : `${e.retencao}%`, 'de acerto em 30 dias')}${num(e.errosSuperados, `${e.errosSuperados === 1 ? 'erro superado' : 'erros superados'}, ${e.errosAbertos} em aberto`)}</div>
     <section class="sec"><div class="sec-cab"><h2>Por semana</h2></div><div class="lista caixa">${e.semanas.some((s) => s.aprendidas || s.esquecidas)
     ? `${grafico(e.semanas)}<div class="legenda"><span><i></i>Aprendidas</span><span><i class="m"></i>Esquecidas</span></div>` : '<p class="muted">O gráfico começa quando as primeiras frases tiverem 3 acertos seguidos, em uns 11 dias de treino.</p>'}</div></section>

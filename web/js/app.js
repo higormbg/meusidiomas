@@ -1,9 +1,9 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.1.0';
-import { api } from './api.js?v=0.1.0';
-import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.1.0';
-import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher } from './telas.js?v=0.1.0';
+import { CONFIG } from './config.js?v=0.2.0';
+import { api } from './api.js?v=0.2.0';
+import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.2.0';
+import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher, filtros, idiomaDe, idiomaTreino, topoTreino, baloes } from './telas.js?v=0.2.0';
 
 const $view = document.getElementById('view');
 const $top = document.getElementById('topbar');
@@ -20,7 +20,7 @@ const rota = () => { const r = location.hash.replace(/^#\/?/, '').split('/')[0];
 
 function barras(aba) {
   const data = aba.rota === 'hoje' ? `<p class="data-hoje">${esc(dataLonga(hojeIso()).replace(/^./, (c) => c.toUpperCase()))}${api.mode === 'demo' ? ' <span class="demo-tag">demonstração</span>' : ''}</p>` : '';
-  $top.innerHTML = treinando() ? '<h1 class="titulo">Treino</h1><button class="link" data-action="fim-treino">Sair do treino</button>' : `<div class="topo-txt">${data}<h1 class="titulo">${esc(aba.titulo)}</h1></div>`;
+  $top.innerHTML = treinando() ? topoTreino() : `${data}<h1 class="titulo">${esc(aba.titulo)}</h1>${idiomaDe(aba.rota) ? filtros(aba.rota) : ''}`;
   if (!$tabs.firstElementChild) $tabs.innerHTML = `<div class="abas"><i class="guia" aria-hidden="true"></i>${ABAS.map((a) => `<a href="#/${a.rota}" class="aba" data-rota="${a.rota}">${icon(a.ico)}<span>${a.txt}</span></a>`).join('')}</div>`;
   $tabs.firstElementChild.style.setProperty('--n', ABAS.length);
   $tabs.querySelector('.guia').style.setProperty('--i', ABAS.indexOf(aba));
@@ -37,6 +37,7 @@ async function render() {
   if (!api.isAuthenticated()) { encerrarTreino(); telaLogin(); return; }
   document.body.classList.remove('is-login');
   const aba = rota(), meu = ++renderId;
+  document.body.dataset.l = treinando() ? idiomaTreino() : idiomaDe(aba.rota); // a cor da tela
   barras(aba);
   if (treinando()) { $view.dataset.rota = 'treino'; $view.innerHTML = telaTreino(); return; }
   if ($view.dataset.rota !== aba.rota) $view.innerHTML = '<div class="carregando" role="status"><span class="spinner"></span></div>';
@@ -54,13 +55,13 @@ async function render() {
 }
 
 function telaLogin() {
-  document.body.classList.add('is-login');
+  document.body.classList.add('is-login'); document.body.dataset.l = '';
   $top.innerHTML = ''; $tabs.innerHTML = '';
   $view.dataset.rota = 'login';
-  $view.innerHTML = `<div class="login"><div class="login-logo"><img src="assets/icons/icon-192.png" alt="" width="88" height="88"></div><h1>${esc(CONFIG.APP_NAME)}</h1>
-    <p class="muted">Palavras, erros e evolução em inglês, italiano e espanhol.</p>
-    ${api.mode === 'demo' ? '<button class="btn btn-pri" data-action="entrar-demo">Ver a demonstração</button><p class="fine muted">Com dados fictícios.</p>'
-    : `<div id="gsi"></div><p class="fine muted">${icon('lock', 'ico ico-sm')} Acesso restrito a usuários autorizados.</p>`}</div>`;
+  $view.innerHTML = `<div class="login">${baloes()}<h1>${esc(CONFIG.APP_NAME)}</h1>
+    <p>Palavras, erros e evolução em inglês, italiano e espanhol.</p>
+    ${api.mode === 'demo' ? '<button class="btn btn-sol" data-action="entrar-demo">Ver a demonstração</button><p class="fine">Com dados fictícios.</p>'
+    : `<div id="gsi"></div><p class="fine">${icon('lock', 'ico ico-sm')} Acesso restrito a usuários autorizados.</p>`}</div>`;
   if (api.mode === 'live') iniciarGoogle();
 }
 
