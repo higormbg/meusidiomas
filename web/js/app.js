@@ -1,9 +1,9 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.4.1';
-import { api } from './api.js?v=0.4.1';
-import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.4.1';
-import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher, filtros, idiomaDe, idiomaTreino, topoTreino, baloes } from './telas.js?v=0.4.1';
+import { CONFIG } from './config.js?v=0.5.0';
+import { api } from './api.js?v=0.5.0';
+import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.5.0';
+import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher, filtros, idiomaDe, idiomaTreino, topoTreino, baloes } from './telas.js?v=0.5.0';
 
 const $view = document.getElementById('view');
 const $top = document.getElementById('topbar');
@@ -20,7 +20,7 @@ const rota = () => { const r = location.hash.replace(/^#\/?/, '').split('/')[0];
 
 function barras(aba) {
   const data = aba.rota === 'hoje' ? `<p class="data-hoje">${esc(dataLonga(hojeIso()).replace(/^./, (c) => c.toUpperCase()))}${api.mode === 'demo' ? ' <span class="demo-tag">demonstração</span>' : ''}</p>` : '';
-  $top.innerHTML = treinando() ? topoTreino() : `${data}<h1 class="titulo">${esc(aba.titulo)}</h1>${idiomaDe(aba.rota) ? filtros(aba.rota) : ''}`;
+  $top.innerHTML = treinando() ? topoTreino() : `${data}<h1 class="titulo">${esc(aba.titulo)}</h1>${idiomaDe(aba.rota) ? filtros() : ''}`;
   if (!$tabs.firstElementChild) $tabs.innerHTML = `<div class="abas"><i class="guia" aria-hidden="true"></i>${ABAS.map((a) => `<a href="#/${a.rota}" class="aba" data-rota="${a.rota}">${icon(a.ico)}<span>${a.txt}</span></a>`).join('')}</div>`;
   $tabs.firstElementChild.style.setProperty('--n', ABAS.length);
   $tabs.querySelector('.guia').style.setProperty('--i', ABAS.indexOf(aba));
@@ -98,7 +98,7 @@ function iniciarGoogle() {
 const passo = () => { render(); window.scrollTo(0, 0); };
 const ACOES = {
   'entrar-demo': () => { api.loginDemo(); render(); },
-  idioma: (el) => { escolher(el.dataset.tela, el.dataset.idioma); render(); },
+  idioma: (el) => { escolher(el.dataset.idioma); render(); },
   falar: (el) => { if (!falar(el.dataset.txt, el.dataset.idioma, !!el.dataset.devagar)) toast('Este navegador não tem voz.'); },
   treinar: async () => { iniciarTreino(await api.dados()); falarNova(); passo(); },
   ver: () => { verResposta(); passo(); },

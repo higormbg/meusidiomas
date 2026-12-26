@@ -95,3 +95,9 @@ test('dificuldades: conta certas e erradas, sem contar frase nova', () => {
   assert.deepEqual(e.dificuldades.situacoes, [{ nome: 'Restaurante', certas: 1, erradas: 2 }, { nome: 'Correção de erros', certas: 0, erradas: 1 }]);
   assert.deepEqual(e.dificuldades.itens.map((x) => x.nome), ['Il conto', 'certa']);
 });
+
+test('o idioma escolhido vem primeiro e nenhum cartão some', () => {
+  const d = criarDemo(), base = R.cartoesDeHoje(d).cartoes, it = R.cartoesDeHoje(d, 'Italiano').cartoes, nomes = it.map((c) => c.x.idioma);
+  assert.equal(it.length, base.length); assert.equal(new Set(it.map((c) => c.x)).size, base.length);
+  assert.equal(nomes[0], 'Italiano'); assert.equal(nomes.lastIndexOf('Italiano'), nomes.filter((n) => n === 'Italiano').length - 1);
+});

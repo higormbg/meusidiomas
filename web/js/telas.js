@@ -1,14 +1,21 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.4.1';
-import { api } from './api.js?v=0.4.1';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.4.1';
-import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.4.1';
+import { CONFIG } from './config.js?v=0.5.0';
+import { api } from './api.js?v=0.5.0';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.5.0';
+import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.5.0';
 
-const escolha = { erros: 'Inglês', frases: 'Italiano', evolucao: 'Inglês' };
+// Um idioma só para o app inteiro: escolhido em Hoje ou em qualquer menu, vale em todos e fica guardado no aparelho.
+const CHAVE_IDIOMA = 'mi_idioma', COM_IDIOMA = ['erros', 'frases', 'evolucao'];
+const guardado = (() => { try { return localStorage.getItem(CHAVE_IDIOMA); } catch { return null; } })();
+let escolhido = IDIOMAS.includes(guardado) ? guardado : IDIOMAS[0];
 let versuperados = false;
-export const idiomaDe = (tela) => escolha[tela] || '';
-export const escolher = (tela, idioma) => { escolha[tela] = idioma; };
+export const idiomaDe = (tela) => (COM_IDIOMA.includes(tela) ? escolhido : '');
+export function escolher(idioma) {
+  if (!IDIOMAS.includes(idioma)) return;
+  escolhido = idioma;
+  try { localStorage.setItem(CHAVE_IDIOMA, idioma); } catch { /* vale só até fechar */ }
+}
 // Desenhadas aqui porque o Windows não mostra bandeiras em emoji. Inglês usa a dos EUA, a mesma da voz (en-US).
 const BANDEIRAS = {
   Inglês: `<path fill="#fff" d="M0 0h21v14H0z"/><path stroke="#c8313e" stroke-width="2" d="M0 1h21M0 5h21M0 9h21M0 13h21"/><path fill="#2f3b7c" d="M0 0h10v8H0z"/><path stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="0 2.6" d="M1.2 1.7h8M2.5 4h6M1.2 6.3h8"/>`,
@@ -17,7 +24,7 @@ const BANDEIRAS = {
 };
 const bandeira = (idioma) => (BANDEIRAS[idioma] ? `<svg class="bandeira" viewBox="0 0 21 14" aria-hidden="true">${BANDEIRAS[idioma]}</svg>` : '');
 
-export const filtros = (tela) => `<div class="filtros" role="group" aria-label="Idioma">${IDIOMAS.map((i) => `<button class="filtro" data-action="idioma" data-tela="${tela}" data-idioma="${i}" aria-pressed="${escolha[tela] === i}">${bandeira(i)}${i}</button>`).join('')}</div>`;
+export const filtros = () => `<div class="filtros" role="group" aria-label="Idioma">${IDIOMAS.map((i) => `<button class="filtro" data-action="idioma" data-idioma="${i}" aria-pressed="${escolhido === i}">${bandeira(i)}${i}</button>`).join('')}</div>`;
 const plural = (n, um, mais) => `${n} ${n === 1 ? um : mais}`;
 /** Três balões, um por idioma: a marca do app. */
 const balao = (x, y, w, h, cls, txt, cor, lado) => { const r = 24, t = lado < 0 ? `H${x + r + 26}L${x + r - 6} ${y + h + 20}V${y + h}` : `H${x + w - r + 6}V${y + h + 20}L${x + w - r - 26} ${y + h}`;
@@ -48,17 +55,18 @@ export function falar(txt, idioma, devagar = false) {
 
 export async function telaHoje() {
   const d = await api.dados();
-  const { cartoes, sobra } = cartoesDeHoje(d);
+  const { cartoes, sobra } = cartoesDeHoje(d, escolhido);
   const seq = sequencia(d.dias, d.hoje), estudou = d.dias.includes(d.hoje);
   const min = Math.max(1, Math.round(cartoes.length * 0.33));
   const n = (tipo) => cartoes.filter((c) => c.tipo === tipo).length;
   const partes = [[n('erro'), 'erro para corrigir', 'erros para corrigir'], [n('frase'), 'frase para lembrar', 'frases para lembrar'], [n('nova'), 'frase nova', 'frases novas']]
     .filter(([q]) => q).map(([q, um, mais]) => plural(q, um, mais)).join(', ');
+  const misto = new Set(cartoes.map((c) => c.x.idioma)).size > 1 && cartoes[0].x.idioma === escolhido;
   const p = praticaDoDia(d.hoje);
   const semana = Array.from({ length: 7 }, (_, i) => somaDias(d.hoje, i - 6));
-  return `<section class="faixa hoje">${baloes()}${cartoes.length
+  return `<section class="faixa hoje">${baloes()}<div><p class="pergunta-hoje">Qual idioma vamos estudar hoje?</p>${filtros()}</div>${cartoes.length
     ? `<div class="hoje-num"><b>${cartoes.length}</b><span>${cartoes.length === 1 ? 'cartão' : 'cartões'} hoje, uns ${min} min</span></div>
-       <p>${esc(partes)}.${sobra ? ` Mais ${sobra} ficam para os próximos dias.` : ''}</p>
+       <p>${esc(partes)}.${misto ? ` Começa pelo ${esc(escolhido.toLowerCase())}.` : ''}${sobra ? ` Mais ${sobra} ficam para os próximos dias.` : ''}</p>
        <button class="btn btn-sol" data-action="treinar">Começar</button>`
     : `<h2>${estudou ? 'Treino de hoje feito' : 'Nada para revisar hoje'}</h2><p>As próximas revisões aparecem aqui no dia certo.</p>`}</section>
     <section class="sec"><div class="sec-cab"><h2>${seq ? `${plural(seq, 'dia seguido', 'dias seguidos')}` : 'Sua semana'}</h2></div>
@@ -71,7 +79,7 @@ export async function telaHoje() {
 
 let t = null;
 export const treinando = () => !!t;
-export function iniciarTreino(d) { t = { fila: cartoesDeHoje(d).cartoes, i: 0, aberto: false, digitado: '', certos: 0, errados: 0, novas: 0 }; }
+export function iniciarTreino(d) { t = { fila: cartoesDeHoje(d, escolhido).cartoes, i: 0, aberto: false, digitado: '', certos: 0, errados: 0, novas: 0 }; }
 export const encerrarTreino = () => { t = null; if (temVoz) speechSynthesis.cancel(); };
 const atual = () => t && t.fila[t.i];
 export const idiomaTreino = () => { const c = atual(); return c ? c.x.idioma : ''; };
@@ -132,7 +140,7 @@ export const falarNova = () => { const c = atual(); if (c && c.tipo === 'nova') 
 // ---------- Meus erros ----------
 
 export async function telaErros() {
-  const d = await api.dados(), idioma = escolha.erros;
+  const d = await api.dados(), idioma = escolhido;
   const meus = d.erros.filter((e) => e.idioma === idioma).reverse();
   const abertos = meus.filter((e) => !e.superado), ok = meus.filter((e) => e.superado);
   const li = (e) => `<li class="erro"><p class="fala riscada" lang="${VOZ[idioma]}">${esc(e.frase)}</p><p class="fala minha" lang="${VOZ[idioma]}"><b>${esc(e.certa)}</b></p>
@@ -145,7 +153,7 @@ export async function telaErros() {
 // ---------- Frases ----------
 
 export async function telaFrases() {
-  const d = await api.dados(), idioma = escolha.frases;
+  const d = await api.dados(), idioma = escolhido;
   const grupos = new Map();
   d.frases.filter((f) => f.idioma === idioma).forEach((f) => { const g = f.situacao || 'Outras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(f); });
   const estado = (f) => (!f.proxima ? '' : `<span class="situacao">${passos(Math.min(f.acertos, DOMINA_EM), DOMINA_EM)}${f.acertos >= DOMINA_EM ? 'dominada' : f.acertos >= APRENDE_EM ? 'aprendida' : 'estudando'}</span>`);
@@ -170,7 +178,7 @@ function grafico(semanas) {
 }
 
 export async function telaEvolucao() {
-  const d = await api.dados(), idioma = escolha.evolucao, e = evolucao(d, idioma), n = e.nivel;
+  const d = await api.dados(), idioma = escolhido, e = evolucao(d, idioma), n = e.nivel;
   const falta = CONVERSAS_PARA_NIVEL - n.conversas;
   const situacao = n.geral ? `Nível atual, medido em ${plural(n.conversas, 'conversa', 'conversas')}`
     : n.conversas ? `Medindo: ${falta > 0 ? `${falta === 1 ? 'falta 1 conversa' : `faltam ${falta} conversas`}` : 'faltam notas em alguma habilidade'}` : 'O nível aparece depois de 5 conversas no Claude';

@@ -116,6 +116,8 @@ body.is-login .tabbar, body.is-login .topbar, body.treinando .tabbar { display: 
 /* ---------- Hoje ---------- */
 .hoje { display: grid; gap: 14px; }
 .hoje .baloes { max-width: 370px; margin: -4px auto 0; }
+.pergunta-hoje { font-size: 18px; font-weight: 600; }
+.hoje .filtros { margin-top: 10px; }
 .hoje-num { display: flex; align-items: baseline; gap: 12px; }
 .hoje-num b { font-size: 68px; line-height: .95; font-weight: 700; letter-spacing: -.06em; }
 .hoje-num span { font-size: 18px; font-weight: 500; }

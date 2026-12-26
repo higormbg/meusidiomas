@@ -1,6 +1,6 @@
 // Regras do método, sem tela e sem rede: o que cai hoje, níveis e evolução.
 
-import { somaDias, diasEntre } from './ui.js?v=0.4.1';
+import { somaDias, diasEntre } from './ui.js?v=0.5.0';
 
 export const IDIOMAS = ['Inglês', 'Italiano', 'Espanhol'];
 export const VOZ = { Inglês: 'en-US', Italiano: 'it-IT', Espanhol: 'es-ES' };
@@ -24,8 +24,9 @@ const PRATICA = {
 const semana = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 export const praticaDoDia = (hoje) => PRATICA[semana(hoje)] || null;
 
-/** Cartões de hoje: erros e frases no prazo (os mais atrasados primeiro) e depois as frases novas. */
-export function cartoesDeHoje(d) {
+/** Cartões de hoje: erros e frases no prazo (os mais atrasados primeiro) e depois as frases novas.
+ * O idioma escolhido vem na frente; os outros continuam no treino, para nenhuma revisão atrasar. */
+export function cartoesDeHoje(d, primeiro = '') {
   const vence = (x) => (x.proxima || '0000') <= d.hoje;
   const ordem = (a, b) => (a.proxima || '').localeCompare(b.proxima || '');
   const erros = d.erros.filter((e) => !e.superado && vence(e)).sort(ordem).map((x) => ({ tipo: 'erro', x }));
@@ -35,7 +36,8 @@ export function cartoesDeHoje(d) {
     const ja = d.revisoes.filter((r) => r.data === d.hoje && r.idioma === idioma && r.tipo === 'frase' && r.antes === null).length;
     return d.frases.filter((f) => f.idioma === idioma && !f.proxima).slice(0, Math.max(0, NOVAS[idioma][semana(d.hoje)] - ja)).map((x) => ({ tipo: 'nova', x }));
   });
-  return { cartoes: [...revisar.slice(0, MAX_REVISOES), ...novas], sobra: Math.max(0, revisar.length - MAX_REVISOES) };
+  const cartoes = [...revisar.slice(0, MAX_REVISOES), ...novas], doPrimeiro = (c) => c.x.idioma === primeiro;
+  return { cartoes: [...cartoes.filter(doPrimeiro), ...cartoes.filter((c) => !doPrimeiro(c))], sobra: Math.max(0, revisar.length - MAX_REVISOES) };
 }
 
 /** Mesma conta da API, para a tela mudar na hora. */
