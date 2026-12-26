@@ -101,3 +101,14 @@ test('o idioma escolhido vem primeiro e nenhum cartão some', () => {
   assert.equal(it.length, base.length); assert.equal(new Set(it.map((c) => c.x)).size, base.length);
   assert.equal(nomes[0], 'Italiano'); assert.equal(nomes.lastIndexOf('Italiano'), nomes.filter((n) => n === 'Italiano').length - 1);
 });
+
+test('palavras, tempo de conversa e nível provisório', () => {
+  assert.deepEqual([...R.palavras(["Il conto, per favore!", "Il conto", "Dov’è 12?"])], ['il', 'conto', 'per', 'favore', "dov'è"]);
+  assert.equal(R.minutos({ tema: 'Entrevista, 15 min' }), 15); assert.equal(R.minutos({ tema: 'Reunião de 30 min sobre custos' }), 0);
+  const hoje = '2026-12-26', c = (data, tema) => ({ idioma: 'Inglês', data, tema, fluencia: 'A2', gramatica: 'A2', vocabulario: 'B1', interacao: 'A2' });
+  const f = (frase, acertos, proxima) => ({ idioma: 'Inglês', frase, acertos, proxima });
+  const e = R.evolucao({ hoje, frases: [f('I work here', 3, hoje), f('I live here', 1, hoje), f('Not yet', 0, '')], erros: [{ idioma: 'Inglês', frase: 'x', certa: 'I agree', superado: false }],
+    conversas: [c(hoje, 'A, 20 min'), c('2026-12-21', 'B')], revisoes: [] }, 'Inglês');
+  assert.deepEqual([e.palavras, e.palavrasEstudo, e.minutos, e.dias], [3, 2, 20, 2]);
+  assert.deepEqual([e.nivel.provisorio, e.nivel.geral], ['A2', null]);
+});

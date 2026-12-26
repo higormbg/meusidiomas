@@ -1,6 +1,6 @@
 // Regras do método, sem tela e sem rede: o que cai hoje, níveis e evolução.
 
-import { somaDias, diasEntre } from './ui.js?v=0.6.0';
+import { somaDias, diasEntre } from './ui.js?v=0.7.0';
 
 export const IDIOMAS = ['Inglês', 'Italiano', 'Espanhol'];
 export const VOZ = { Inglês: 'en-US', Italiano: 'it-IT', Espanhol: 'es-ES' };
@@ -100,10 +100,16 @@ export function nivelDe(conversas) {
     return { nome, firme: nivelFirme(notas), ultima: notas[notas.length - 1] || null };
   });
   const firmes = habilidades.map((h) => h.firme).filter(Boolean);
-  return { habilidades, geral: firmes.length === 4 ? NIVEIS[mediana(firmes.map((n) => NIVEIS.indexOf(n)))] : null, conversas: cs.length };
+  const ultimas = habilidades.map((h) => NIVEIS.indexOf(h.firme || h.ultima)).filter((n) => n >= 0);
+  return { habilidades, provisorio: ultimas.length === 4 ? NIVEIS[mediana(ultimas)] : null, geral: firmes.length === 4 ? NIVEIS[mediana(firmes.map((n) => NIVEIS.indexOf(n)))] : null, conversas: cs.length };
 }
 
 // ---------- Evolução ----------
+
+/** Palavras diferentes de uma lista de frases, sem pontuação nem números. */
+export const palavras = (textos) => new Set(textos.flatMap((x) => String(x).toLowerCase().replace(/’/g, "'").match(/\p{L}+(?:['-]\p{L}+)*/gu) || []));
+/** Minutos de uma conversa. Ficam no fim do tema: "Entrevista, 15 min". */
+export const minutos = (c) => Number(/(\d+)\s*min\.?\s*$/i.exec(c.tema || '')?.[1]) || 0;
 
 const virou = (r) => r.tipo === 'frase' && r.antes !== null && r.antes < APRENDE_EM && r.depois >= APRENDE_EM;
 const esqueceu = (r) => r.tipo === 'frase' && r.antes !== null && r.antes >= APRENDE_EM && !r.acertou;
@@ -137,7 +143,15 @@ export function evolucao(d, idioma) {
     const rs = revs.filter((r) => no(r, s * 7, s * 7 + 7));
     return { fim: somaDias(d.hoje, -s * 7), aprendidas: rs.filter(virou).length, esquecidas: rs.filter(esqueceu).length };
   });
+  // Aprendida: está numa frase aprendida ou na forma certa de um erro superado.
+  const sabe = palavras([...frases.filter((f) => f.acertos >= APRENDE_EM).map((f) => f.frase), ...erros.filter((e) => e.superado).map((e) => e.certa)]);
+  const vendo = palavras([...frases.filter((f) => f.proxima).map((f) => f.frase), ...erros.map((e) => e.certa)]);
+  const conversas = meu(d.conversas);
   return {
+    palavras: sabe.size,
+    palavrasEstudo: [...vendo].filter((p) => !sabe.has(p)).length,
+    minutos: conversas.reduce((n, c) => n + minutos(c), 0),
+    dias: new Set([...revs, ...conversas].filter((x) => x.data && no(x, 0, 30)).map((x) => x.data)).size,
     aprendidas: frases.filter((f) => f.acertos >= APRENDE_EM).length,
     dominadas: frases.filter((f) => f.acertos >= DOMINA_EM).length,
     estudando: frases.filter((f) => f.proxima && f.acertos < APRENDE_EM).length,

@@ -1,9 +1,9 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.6.0';
-import { api } from './api.js?v=0.6.0';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.6.0';
-import { IDIOMAS, VOZ, venceu, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.6.0';
+import { CONFIG } from './config.js?v=0.7.0';
+import { api } from './api.js?v=0.7.0';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.7.0';
+import { IDIOMAS, VOZ, venceu, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.7.0';
 
 // Um idioma só para o app inteiro: escolhido em Hoje ou em qualquer menu, vale em todos e fica guardado no aparelho.
 const CHAVE_IDIOMA = 'mi_idioma', COM_IDIOMA = ['erros', 'frases', 'evolucao'];
@@ -200,17 +200,21 @@ function grafico(semanas) {
   return `<svg class="semanas" viewBox="0 0 ${L} 168" role="img" aria-label="Oito semanas: ${a} aprendidas e ${e} esquecidas"><line x1="0" x2="${L}" y1="${base + 1}" y2="${base + 1}"/>${cols}</svg>`;
 }
 
+const tempo = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`);
+
 export async function telaEvolucao() {
   const d = await api.dados(), idioma = escolhido, e = evolucao(d, idioma), n = e.nivel;
   const falta = CONVERSAS_PARA_NIVEL - n.conversas;
   const situacao = n.geral ? `Nível atual, medido em ${plural(n.conversas, 'conversa', 'conversas')}`
-    : n.conversas ? `Medindo: ${falta > 0 ? `${falta === 1 ? 'falta 1 conversa' : `faltam ${falta} conversas`}` : 'faltam notas em alguma habilidade'}` : 'O nível aparece depois de 5 conversas no Claude';
+    : n.conversas ? `${n.provisorio ? `Por enquanto, ${n.provisorio}. Para confirmar, ` : 'Medindo: '}${falta > 0 ? `${falta === 1 ? 'falta 1 conversa' : `faltam ${falta} conversas`}` : 'faltam notas em alguma habilidade'}` : 'O nível aparece depois de 5 conversas no Claude';
   const placar = (x) => `<li class="linha"><div class="linha-txt"><b>${esc(x.nome)}</b></div><div class="linha-dir"><b>${plural(x.erradas, 'errada', 'erradas')}</b>${plural(x.certas, 'certa', 'certas')}</div></li>`;
   const num = (v, txt) => `<div class="num"><b>${v}</b><span>${txt}</span></div>`;
   return `<section class="faixa"><div class="nivel-cab">${n.geral ? `<b>${n.geral}</b>` : ''}<p>${esc(situacao)}.</p></div>
-      <ul class="escada" aria-hidden="true">${NIVEIS.map((x, i) => `<li class="${x === n.geral ? 'aqui' : n.geral && i < NIVEIS.indexOf(n.geral) ? 'foi' : ''}">${x}</li>`).join('')}</ul></section>
+      <ul class="escada" aria-hidden="true">${NIVEIS.map((x, i) => `<li class="${x === n.geral ? 'aqui' : !n.geral && x === n.provisorio ? 'talvez' : n.geral && i < NIVEIS.indexOf(n.geral) ? 'foi' : ''}">${x}</li>`).join('')}</ul></section>
     ${n.conversas ? `<section class="sec"><div class="sec-cab"><h2>Por habilidade</h2></div><dl class="hab">${n.habilidades.map((h) => { const v = h.firme || h.ultima; return `<div><dt>${h.nome}</dt>${passos(NIVEIS.indexOf(v) + 1, 6)}<dd>${v || '–'}</dd></div>`; }).join('')}</dl></section>` : ''}
-    <div class="grade">${num(e.aprendidas, e.aprendidas === 1 ? 'frase aprendida' : 'frases aprendidas')}${num(e.estudando, 'em estudo')}${num(e.retencao === null ? '–' : `${e.retencao}%`, e.retencao === null ? 'de acerto em 30 dias' : `de acerto em 30 dias: ${plural(e.certas, 'certa', 'certas')} e ${plural(e.erradas, 'errada', 'erradas')}`)}${num(e.errosSuperados, `${e.errosSuperados === 1 ? 'erro superado' : 'erros superados'}, ${e.errosAbertos} em aberto`)}</div>
+    <div class="grade">${num(e.palavras, e.palavras === 1 ? 'palavra aprendida' : 'palavras aprendidas')}${num(e.palavrasEstudo, e.palavrasEstudo === 1 ? 'palavra em estudo' : 'palavras em estudo')}
+      ${num(e.minutos ? tempo(e.minutos) : '–', `em ${plural(n.conversas, 'conversa', 'conversas')}`)}${num(e.dias, e.dias === 1 ? 'dia de estudo em 30' : 'dias de estudo em 30')}
+      ${num(e.retencao === null ? '–' : `${e.retencao}%`, e.retencao === null ? 'de acerto em 30 dias' : `de acerto em 30 dias: ${plural(e.certas, 'certa', 'certas')} e ${plural(e.erradas, 'errada', 'erradas')}`)}${num(e.errosSuperados, `${e.errosSuperados === 1 ? 'erro superado' : 'erros superados'}, ${e.errosAbertos} em aberto`)}</div>
     <section class="sec"><div class="sec-cab"><h2>Onde você mais erra</h2><span class="conta">30 dias</span></div>${e.erradas
     ? `<ul class="lista">${e.dificuldades.situacoes.map(placar).join('')}</ul><h3 class="sub">Frases mais erradas</h3><ul class="lista">${e.dificuldades.itens.map(placar).join('')}</ul>`
     : `<div class="lista caixa"><p class="muted">${e.certas ? 'Nenhum erro nas revisões até agora.' : 'Aparece depois das primeiras revisões.'}</p></div>`}</section>

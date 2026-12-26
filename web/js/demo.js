@@ -1,6 +1,6 @@
 // Dados fictícios da demonstração: 8 semanas de estudo de alguém inventado.
 
-import { hojeIso, somaDias } from './ui.js?v=0.6.0';
+import { hojeIso, somaDias } from './ui.js?v=0.7.0';
 
 export function criarDemo() {
   const hoje = hojeIso(), ha = (n) => somaDias(hoje, -n);
@@ -21,9 +21,9 @@ export function criarDemo() {
   ];
   const C = (n, tema, a, b, c, d, nota, melhorar) => ({ idioma: 'Inglês', data: ha(n), tema, fluencia: a, gramatica: b, vocabulario: c, interacao: d, nota, melhorar });
   const conversas = [
-    C(36, 'Reunião de status', 'B1', 'A2', 'B1', 'B1', 'Médio', 'Verbos no passado.'), C(29, 'Entrevista', 'B1', 'B1', 'B1', 'B1', 'Médio', 'Dar exemplos com números.'),
-    C(22, 'Apresentação de projeto', 'B2', 'B1', 'B1', 'B1', 'Bom', 'Ligar as ideias com however e therefore.'), C(15, 'Reunião de orçamento', 'B1', 'B1', 'B2', 'B1', 'Bom', 'Discordar com mais educação.'),
-    C(8, 'Entrevista', 'B2', 'B1', 'B1', 'B2', 'Bom', 'Present perfect para tempo de empresa.'), C(1, 'Reunião de incidente', 'B2', 'B1', 'B2', 'B2', 'Bom', 'Usar have a meeting.'),
+    C(36, 'Reunião de status, 15 min', 'B1', 'A2', 'B1', 'B1', 'Médio', 'Verbos no passado.'), C(29, 'Entrevista', 'B1', 'B1', 'B1', 'B1', 'Médio', 'Dar exemplos com números.'),
+    C(22, 'Apresentação de projeto, 15 min', 'B2', 'B1', 'B1', 'B1', 'Bom', 'Ligar as ideias com however e therefore.'), C(15, 'Reunião de orçamento, 15 min', 'B1', 'B1', 'B2', 'B1', 'Bom', 'Discordar com mais educação.'),
+    C(8, 'Entrevista', 'B2', 'B1', 'B1', 'B2', 'Bom', 'Present perfect para tempo de empresa.'), C(1, 'Reunião de incidente, 15 min', 'B2', 'B1', 'B2', 'B2', 'Bom', 'Usar have a meeting.'),
   ];
   const revisoes = [];
   const R = (n, idioma, item, antes, acertou) => revisoes.push({ data: ha(n), idioma, tipo: 'frase', item, acertou, antes, depois: acertou ? antes + 1 : 0 });
