@@ -1,0 +1,5 @@
+{
+  "name": "publicar-apps-script",
+  "private": true,
+  "dependencies": { "@google/clasp": "3.4.1" }
+}
