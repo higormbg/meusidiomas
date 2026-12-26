@@ -1,9 +1,9 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.5.1';
-import { api } from './api.js?v=0.5.1';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.5.1';
-import { IDIOMAS, VOZ, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.5.1';
+import { CONFIG } from './config.js?v=0.6.0';
+import { api } from './api.js?v=0.6.0';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.6.0';
+import { IDIOMAS, VOZ, venceu, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.6.0';
 
 // Um idioma só para o app inteiro: escolhido em Hoje ou em qualquer menu, vale em todos e fica guardado no aparelho.
 const CHAVE_IDIOMA = 'mi_idioma', COM_IDIOMA = ['erros', 'frases', 'evolucao'];
@@ -36,18 +36,28 @@ const som = (txt, idioma) => `<button class="som" data-action="falar" data-txt="
 
 // ---------- Voz do aparelho ----------
 
-let vozes = [];
+let vozes = [], fala = null, semSom = null;
+export const quandoSemSom = (f) => { semSom = f; };
 const temVoz = 'speechSynthesis' in window;
 if (temVoz) { const l = () => { vozes = speechSynthesis.getVoices(); }; l(); speechSynthesis.addEventListener?.('voiceschanged', l); }
 export function falar(txt, idioma, devagar = false) {
   if (!temVoz) return false;
-  speechSynthesis.cancel();
+  // Com o iPhone no silencioso, o Safari cala a página. Tratada como mídia, ela toca como um vídeo.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* segue no modo comum */ }
+  // No iPhone, cancelar e falar em seguida engole a fala: só cancela se houver algo tocando.
+  const ocupado = speechSynthesis.speaking || speechSynthesis.pending;
+  if (ocupado) speechSynthesis.cancel();
+  if (speechSynthesis.paused) speechSynthesis.resume();
   const u = new SpeechSynthesisUtterance(txt);
   u.lang = VOZ[idioma] || 'en-US';
   const v = vozes.filter((x) => x.lang.replace('_', '-') === u.lang);
   u.voice = v.find((x) => /premium|enhanced|natural/i.test(x.name)) || v.find((x) => x.default) || v[0] || null;
   u.rate = devagar ? 0.6 : 0.9;
-  speechSynthesis.speak(u);
+  fala = u; // sem esta referência, o Safari pode descartar a fala antes de tocar
+  let tocou = false;
+  u.onstart = () => { tocou = true; };
+  if (ocupado) setTimeout(() => { if (fala === u) speechSynthesis.speak(u); }, 80); else speechSynthesis.speak(u);
+  setTimeout(() => { if (fala === u && !tocou) semSom?.(); }, 2500);
   return true;
 }
 
@@ -79,8 +89,15 @@ export async function telaHoje() {
 
 let t = null;
 export const treinando = () => !!t;
-export function iniciarTreino(d) { t = { fila: cartoesDeHoje(d, escolhido).cartoes, i: 0, aberto: false, digitado: '', certos: 0, errados: 0, novas: 0 }; }
-export const encerrarTreino = () => { t = null; if (temVoz) speechSynthesis.cancel(); };
+export function iniciarTreino(d) { t = { fila: cartoesDeHoje(d, escolhido).cartoes, i: 0, aberto: false, digitado: '', certos: 0, errados: 0, novas: 0, livres: 0 }; }
+/** Treino só dos erros do idioma escolhido, ou de um deles. Fora do dia da revisão é treino livre e não conta. */
+export function iniciarErros(d, frase = '') {
+  const meus = d.erros.filter((e) => e.idioma === escolhido && !e.superado), noDia = meus.filter((e) => venceu(e, d.hoje));
+  const xs = frase ? meus.filter((e) => e.frase === frase) : noDia.length ? noDia : meus;
+  if (!xs.length) return;
+  t = { fila: xs.map((x) => ({ tipo: 'erro', x, livre: !venceu(x, d.hoje) })), i: 0, aberto: false, digitado: '', certos: 0, errados: 0, novas: 0, livres: 0 };
+}
+export const encerrarTreino = () => { t = null; fala = null; if (temVoz) speechSynthesis.cancel(); };
 const atual = () => t && t.fila[t.i];
 export const idiomaTreino = () => { const c = atual(); return c ? c.x.idioma : ''; };
 export function topoTreino() {
@@ -91,7 +108,7 @@ export function topoTreino() {
 export function telaTreino() {
   const c = atual();
   if (!c) {
-    const partes = [t.novas && plural(t.novas, 'frase nova', 'frases novas'), t.certos && plural(t.certos, 'acerto', 'acertos'), t.errados && plural(t.errados, 'item volta amanhã', 'itens voltam amanhã')].filter(Boolean);
+    const partes = [t.novas && plural(t.novas, 'frase nova', 'frases novas'), t.certos && plural(t.certos, 'acerto', 'acertos'), t.errados && plural(t.errados, 'item volta amanhã', 'itens voltam amanhã'), t.livres && plural(t.livres, 'cartão de treino livre', 'cartões de treino livre')].filter(Boolean);
     return `<div class="vazio">${icon('check', 'ico ico-xl')}<h1>Treino feito</h1><p class="muted">${esc(partes.join(', '))}.</p><button class="btn btn-pri" data-action="fim-treino">Voltar</button></div>`;
   }
   const { x, tipo } = c;
@@ -106,7 +123,7 @@ export function telaTreino() {
     botoes = t.aberto ? '<button class="btn" data-action="resposta" data-ok="0">Errei</button><button class="btn btn-pri" data-action="resposta" data-ok="1">Acertei</button>'
       : '<button class="btn btn-pri" data-action="ver">Ver resposta</button>';
   } else if (!t.aberto) {
-    meio = `<span class="selo">${bandeira(x.idioma)}Corrija a frase em ${esc(x.idioma.toLowerCase())}</span><p class="pergunta" lang="${VOZ[x.idioma]}">${esc(x.frase)}</p>
+    meio = `<span class="selo">${bandeira(x.idioma)}Corrija a frase em ${esc(x.idioma.toLowerCase())}${c.livre ? ', treino livre' : ''}</span><p class="pergunta" lang="${VOZ[x.idioma]}">${esc(x.frase)}</p>
       <textarea id="digitado" lang="${VOZ[x.idioma]}" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Escreva a forma certa" placeholder="Escreva a forma certa"></textarea>`;
     botoes = '<button class="btn btn-pri" data-action="ver">Conferir</button>';
   } else {
@@ -128,7 +145,8 @@ export function verResposta() {
 export function responder(acertou) {
   const c = atual(); if (!c) return;
   const tipo = c.tipo === 'erro' ? 'erro' : 'frase';
-  if (!c.repete) {
+  if (c.livre && !c.repete) t.livres += 1;
+  else if (!c.repete) {
     api.responder({ tipo, idioma: c.x.idioma, item: c.x.frase, acertou });
     if (c.tipo === 'nova') { t.novas += 1; t.fila.push({ tipo: 'frase', x: c.x, repete: true }); } else if (acertou) t.certos += 1; else t.errados += 1;
   }
@@ -143,9 +161,14 @@ export async function telaErros() {
   const d = await api.dados(), idioma = escolhido;
   const meus = d.erros.filter((e) => e.idioma === idioma).reverse();
   const abertos = meus.filter((e) => !e.superado), ok = meus.filter((e) => e.superado);
+  const noDia = abertos.filter((e) => venceu(e, d.hoje));
+  const quando = (e) => (venceu(e, d.hoje) ? 'conta hoje' : `conta ${e.proxima === somaDias(d.hoje, 1) ? 'amanhã' : dataCurta(e.proxima)}`);
   const li = (e) => `<li class="erro"><p class="fala riscada" lang="${VOZ[idioma]}">${esc(e.frase)}</p><p class="fala minha" lang="${VOZ[idioma]}"><b>${esc(e.certa)}</b></p>
-      <div class="erro-pe"><div>${esc(e.porque)}<br><span class="muted fine">${e.superado ? 'Superado' : `${passos(e.acertos, SUPERA_EM)}${e.acertos} de ${SUPERA_EM} acertos`}</span></div>${som(e.certa, idioma)}</div></li>`;
-  return `${abertos.length ? `<section class="sec"><div class="sec-cab"><h2>Para corrigir</h2><span class="conta">${abertos.length}</span></div><ul>${abertos.map(li).join('')}</ul></section>`
+      <div class="erro-pe"><div>${esc(e.porque)}<br><span class="muted fine">${e.superado ? 'Superado' : `${passos(e.acertos, SUPERA_EM)}${e.acertos} de ${SUPERA_EM} acertos, ${quando(e)}`}</span></div>${som(e.certa, idioma)}</div>
+      ${e.superado ? '' : `<button class="btn" data-action="corrigir" data-frase="${esc(e.frase)}">${icon('lapis', 'ico ico-sm')} Corrigir</button>`}</li>`;
+  return `${abertos.length ? `<section class="sec"><div class="sec-cab"><h2>Para corrigir</h2><span class="conta">${abertos.length}</span></div>
+      <div class="corrigir"><button class="btn btn-pri" data-action="corrigir">${noDia.length ? `Corrigir ${plural(noDia.length, 'erro', 'erros')} de hoje` : 'Treinar todos'}</button>
+      <p class="muted fine">Cada acerto no dia da revisão conta 1. Com ${SUPERA_EM} seguidos, o erro está superado.</p></div><ul>${abertos.map(li).join('')}</ul></section>`
     : `<div class="lista vazio-ok"><b>Nenhum erro em aberto</b>Os erros das suas conversas em ${esc(idioma.toLowerCase())} aparecem aqui.</div>`}
     ${ok.length ? `<details class="feitos"${versuperados ? ' open' : ''}><summary>${icon('chevron', 'ico ico-sm')} Superados (${ok.length})</summary><ul>${ok.map(li).join('')}</ul></details>` : ''}`;
 }

@@ -1,9 +1,9 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.5.1';
-import { api } from './api.js?v=0.5.1';
-import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.5.1';
-import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher, filtros, idiomaDe, idiomaTreino, topoTreino, baloes } from './telas.js?v=0.5.1';
+import { CONFIG } from './config.js?v=0.6.0';
+import { api } from './api.js?v=0.6.0';
+import { esc, icon, toast, dataLonga, hojeIso } from './ui.js?v=0.6.0';
+import { telaHoje, telaErros, telaFrases, telaEvolucao, telaMais, telaTreino, iniciarTreino, iniciarErros, quandoSemSom, encerrarTreino, treinando, verResposta, responder, falarNova, falar, escolher, filtros, idiomaDe, idiomaTreino, topoTreino, baloes } from './telas.js?v=0.6.0';
 
 const $view = document.getElementById('view');
 const $top = document.getElementById('topbar');
@@ -101,6 +101,7 @@ const ACOES = {
   idioma: (el) => { escolher(el.dataset.idioma); render(); },
   falar: (el) => { if (!falar(el.dataset.txt, el.dataset.idioma, !!el.dataset.devagar)) toast('Este navegador não tem voz.'); },
   treinar: async () => { iniciarTreino(await api.dados()); falarNova(); passo(); },
+  corrigir: async (el) => { iniciarErros(await api.dados(), el.dataset.frase || ''); passo(); },
   ver: () => { verResposta(); passo(); },
   'nova-ok': () => { responder(true); falarNova(); passo(); },
   resposta: (el) => { responder(el.dataset.ok === '1'); falarNova(); passo(); },
@@ -109,6 +110,7 @@ const ACOES = {
   atualizar: async (el) => { el.disabled = true; try { await api.dados({ forcar: true }); toast('Dados atualizados.'); } catch (e) { toast(e.message); } render(); },
   sair: async () => { try { await api.logout(); location.hash = '#/hoje'; render(); } catch (e) { toast(e.message); } },
 };
+quandoSemSom(() => toast('Sem som? Tire o iPhone do silencioso e aumente o volume.'));
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-action]');
   if (el && ACOES[el.dataset.action]) ACOES[el.dataset.action](el);

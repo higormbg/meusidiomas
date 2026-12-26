@@ -1,6 +1,6 @@
 // Regras do método, sem tela e sem rede: o que cai hoje, níveis e evolução.
 
-import { somaDias, diasEntre } from './ui.js?v=0.5.1';
+import { somaDias, diasEntre } from './ui.js?v=0.6.0';
 
 export const IDIOMAS = ['Inglês', 'Italiano', 'Espanhol'];
 export const VOZ = { Inglês: 'en-US', Italiano: 'it-IT', Espanhol: 'es-ES' };
@@ -24,10 +24,13 @@ const PRATICA = {
 const semana = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 export const praticaDoDia = (hoje) => PRATICA[semana(hoje)] || null;
 
+/** Já está no dia de revisar? */
+export const venceu = (x, hoje) => (x.proxima || '0000') <= hoje;
+
 /** Cartões de hoje: erros e frases no prazo (os mais atrasados primeiro) e depois as frases novas.
  * O idioma escolhido vem na frente; os outros continuam no treino, para nenhuma revisão atrasar. */
 export function cartoesDeHoje(d, primeiro = '') {
-  const vence = (x) => (x.proxima || '0000') <= d.hoje;
+  const vence = (x) => venceu(x, d.hoje);
   const ordem = (a, b) => (a.proxima || '').localeCompare(b.proxima || '');
   const erros = d.erros.filter((e) => !e.superado && vence(e)).sort(ordem).map((x) => ({ tipo: 'erro', x }));
   const frases = d.frases.filter((f) => f.proxima && vence(f)).sort(ordem).map((x) => ({ tipo: 'frase', x }));
