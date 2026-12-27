@@ -2,8 +2,8 @@
 // Cada resposta do treino vale na hora e fica numa fila no aparelho até a planilha confirmar:
 // dá para treinar sem internet e nada se perde ao fechar o app.
 
-import { CONFIG } from './config.js?v=0.7.1';
-import { aplicar } from './regras.js?v=0.7.1';
+import { CONFIG } from './config.js?v=0.7.2';
+import { aplicar } from './regras.js?v=0.7.2';
 
 const SESSION_KEY = 'mi_session', CACHE_KEY = 'mi_cache', CONF_KEY = 'mi_conferido', FILA_KEY = 'mi_fila';
 const DEMO = CONFIG.MODE === 'demo';
@@ -96,7 +96,7 @@ export const api = {
     limparSessao();
   },
   async dados({ forcar = false } = {}) {
-    if (DEMO) { if (!dados) dados = (await import('./demo.js?v=0.7.1')).criarDemo(); return dados; }
+    if (DEMO) { if (!dados) dados = (await import('./demo.js?v=0.7.2')).criarDemo(); return dados; }
     if (!forcar && dados) return dados;
     const c = !forcar && json(CACHE_KEY, null);
     if (c) { dados = fila.reduce(aplicar, c); this.atualizar(); return dados; }

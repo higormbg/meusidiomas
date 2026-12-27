@@ -1,9 +1,9 @@
 // Telas: cada uma devolve o HTML. O treino guarda o andamento em `t`.
 
-import { CONFIG } from './config.js?v=0.7.1';
-import { api } from './api.js?v=0.7.1';
-import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.7.1';
-import { IDIOMAS, VOZ, venceu, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.7.1';
+import { CONFIG } from './config.js?v=0.7.2';
+import { api } from './api.js?v=0.7.2';
+import { esc, icon, dataCurta, somaDias, diaSemana } from './ui.js?v=0.7.2';
+import { IDIOMAS, VOZ, venceu, cartoesDeHoje, praticaDoDia, sequencia, evolucao, igual, SUPERA_EM, APRENDE_EM, DOMINA_EM, CONVERSAS_PARA_NIVEL, NIVEIS } from './regras.js?v=0.7.2';
 
 // Um idioma só para o app inteiro: escolhido em Hoje ou em qualquer menu, vale em todos e fica guardado no aparelho.
 const CHAVE_IDIOMA = 'mi_idioma', COM_IDIOMA = ['erros', 'frases', 'evolucao'];
